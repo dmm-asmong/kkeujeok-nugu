@@ -1213,6 +1213,18 @@ select:focus-visible {
 .join-card-p .btn {
   width: 100%;
 }
+.nick-card {
+  font-family: var(--f-d);
+  font-size: 2rem;
+  line-height: 1.2;
+  text-align: center;
+  padding: 18px 12px;
+  background: var(--mustard);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  word-break: keep-all;
+}
 .editor {
   display: flex;
   flex-direction: column;

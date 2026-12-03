@@ -69,7 +69,7 @@ export default function Home() {
       <ol className="home-steps">
         <li>
           <b>1</b>
-          <span>QR 찍고 닉네임만 적기</span>
+          <span>QR 찍으면 랜덤 별명 자동 부여</span>
         </li>
         <li>
           <b>2</b>

@@ -1,6 +1,7 @@
 import { exec, flatToObj, cacheGet, cacheSet, cacheDel, storageKind } from "./store";
 import { cleanText, newCode, newId, newToken, parseImage, sha256, shuffle } from "./util";
 import { findSet } from "./questions";
+import { randomNick } from "./nick";
 import { leaderboard, mystery, type MysteryItem, type RankItem } from "./rank";
 
 export const TTL_SEC = 2 * 60 * 60;
@@ -524,17 +525,26 @@ async function requirePlayer(code: string, pid: string, token: string): Promise<
 }
 
 export async function join(code: string, rawNick: unknown) {
-  const nick = cleanText(rawNick, 12);
-  if (!nick) throw new GameError(400, "닉네임을 1~12자로 적어 주세요");
+  // No nickname given → hand out a random fun one (so people don't use real names).
+  const given = cleanText(rawNick, 12);
   const meta = await metaCached(code);
   if (!meta) throw new GameError(404, "방 코드를 다시 확인해 주세요");
   if (meta.phase === "final") throw new GameError(409, "이미 끝난 게임이에요");
   const id = newId();
-  const [count, added] = await exec([
-    ["HLEN", K.players(code)],
-    ["HSETNX", K.nicks(code), nickKey(nick), id],
-  ]);
-  if (!Number(added)) {
+  let nick = given;
+  let count = 0;
+  let added = false;
+  for (let i = 0; i < (given ? 1 : 12) && !added; i++) {
+    if (!given) nick = randomNick();
+    const [c, a] = await exec([
+      ["HLEN", K.players(code)],
+      ["HSETNX", K.nicks(code), nickKey(nick), id],
+    ]);
+    count = Number(c);
+    added = Number(a) > 0;
+  }
+  if (!added) {
+    if (!given) throw new GameError(409, "별명을 만들지 못했어요. 다시 눌러 주세요");
     const base = Array.from(nick).slice(0, 10).join("");
     const suggest = `${base}${Math.floor(Math.random() * 89) + 11}`;
     throw new GameError(409, "같은 닉네임이 이미 있어요", { dup: true, suggest });
