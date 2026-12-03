@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -31,14 +30,6 @@ export default function Home() {
       </section>
 
       <section className="home-doors">
-        <div className="door door-host">
-          <span className="door-tag">진행자</span>
-          <h2>큰 화면에 방 열기</h2>
-          <p>강의실 PC나 빔프로젝터에서 열어 주세요. QR과 방 코드가 바로 떠요.</p>
-          <Link className="btn primary big" href="/host">
-            방 만들기
-          </Link>
-        </div>
         <form
           className="door door-player"
           onSubmit={(e) => {
@@ -69,7 +60,7 @@ export default function Home() {
       <ol className="home-steps">
         <li>
           <b>1</b>
-          <span>QR 찍고 닉네임만 적기</span>
+          <span>QR 찍으면 랜덤 별명 자동 부여</span>
         </li>
         <li>
           <b>2</b>

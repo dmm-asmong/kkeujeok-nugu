@@ -27,6 +27,10 @@ export default function HostScreen({ code }: { code: string }) {
   const [showSettings, setShowSettings] = useState(false);
   const [tab, setTab] = useState<"rank" | "mystery" | "gallery">("rank");
   const [imgs, setImgs] = useState<Record<string, string>>({});
+  // "○○ 입장!" banner: random nicknames only work if everyone can see who is who
+  const [welcome, setWelcome] = useState<{ n: number; names: string[] } | null>(null);
+  const seen = useRef<Set<string> | null>(null);
+  const welcomeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ver = useRef(-1);
   const miss = useRef<{ n: number; since: number } | null>(null);
   const pver = useRef(-1);
@@ -35,6 +39,7 @@ export default function HostScreen({ code }: { code: string }) {
   useTicker(250);
 
   useEffect(() => setMuted(muted), [muted]);
+  useEffect(() => () => clearTimeout(welcomeTimer.current), []);
 
   // Background music for the whole room. Browsers may wait for the first tap; every tap on the stage retries (see onPointerDown).
   useEffect(() => {
@@ -51,7 +56,19 @@ export default function HostScreen({ code }: { code: string }) {
       ver.current = r.ver;
       pver.current = r.pver;
       if (r.meta) setMeta(r.meta);
-      if (r.players) setPlayers(r.players);
+      if (r.players) {
+        setPlayers(r.players);
+        const now = r.players.filter((p) => !p.kicked);
+        if (seen.current) {
+          const fresh = now.filter((p) => !seen.current!.has(p.id)).sort((a, b) => a.joinedAt - b.joinedAt);
+          if (fresh.length > 0) {
+            setWelcome((w) => ({ n: (w?.n ?? 0) + 1, names: fresh.map((p) => p.nick) }));
+            clearTimeout(welcomeTimer.current);
+            welcomeTimer.current = setTimeout(() => setWelcome(null), 4500);
+          }
+        }
+        seen.current = new Set(now.map((p) => p.id)); // first poll just records who is already here
+      }
       setVoteCount(r.voteCount);
       setStorage(r.storage);
       miss.current = null;
@@ -156,9 +173,9 @@ export default function HostScreen({ code }: { code: string }) {
   if (!token || status === "denied")
     return (
       <Center title="이 브라우저엔 진행자 열쇠가 없어요">
-        <p>방을 만든 브라우저에서만 진행할 수 있어요. 새로 방을 만들어 주세요.</p>
-        <Link className="btn primary big" href="/host">
-          새 방 만들기
+        <p>방을 만든 진행자의 브라우저에서만 볼 수 있어요. 참가하려면 QR이나 방 코드로 들어와 주세요.</p>
+        <Link className="btn primary big" href="/">
+          처음으로
         </Link>
       </Center>
     );
@@ -258,6 +275,16 @@ export default function HostScreen({ code }: { code: string }) {
         </div>
       )}
       {err && <div className="toast">{err}</div>}
+
+      {welcome && (phase === "lobby" || phase === "draw") && (
+        <div key={welcome.n} className="welcome" role="status" aria-live="polite">
+          <span className="welcome-emoji" aria-hidden>
+            🎉
+          </span>
+          <b>{welcome.names.length > 2 ? `${welcome.names[0]} 외 ${welcome.names.length - 1}명` : welcome.names.join(", ")}</b>
+          <span>{welcome.names.length > 2 ? "입장!" : "님 입장!"}</span>
+        </div>
+      )}
 
       {phase === "lobby" && (
         <>

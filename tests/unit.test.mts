@@ -4,6 +4,7 @@ import { cleanText, parseImage, CODE_RE, newCode } from "../src/lib/util.ts";
 import { leaderboard, mystery } from "../src/lib/rank.ts";
 import { matchName, initials } from "../src/lib/hangul.ts";
 import { detect } from "../src/lib/store.ts";
+import { randomNick, NICK_MAX_WORD } from "../src/lib/nick.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => {
@@ -67,5 +68,14 @@ t("storage env detection handles Marketplace prefixes and TCP urls", () => {
   assert.equal(detect({ REDIS_URL: "https://not-tcp" }).kind, "memory");
   // REST wins over TCP
   assert.equal(detect({ REDIS_URL: "rediss://h", KV_REST_API_URL: "https://a", KV_REST_API_TOKEN: "t" }).kind, "rest");
+});
+t("random nicknames fit the 12-char limit and clean as-is", () => {
+  assert.ok(NICK_MAX_WORD * 2 + 1 <= 12);
+  for (let i = 0; i < 2000; i++) {
+    const nk = randomNick();
+    assert.ok(/^\S+ \S+$/.test(nk), nk);
+    assert.equal(cleanText(nk, 12), nk);
+  }
+  assert.ok(new Set(Array.from({ length: 300 }, randomNick)).size > 100);
 });
 console.log(`\n${n}개 테스트 통과`);

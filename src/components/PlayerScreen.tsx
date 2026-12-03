@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PublicState } from "@/lib/game";
 import { api, ApiError, secondsLeft, sha256Hex, store, syncClock } from "@/lib/client";
 import { matchName } from "@/lib/hangul";
+import { randomNick } from "@/lib/nick";
 import { usePoll, useTicker } from "@/lib/usePoll";
 import { DrawPad, type DrawPadHandle } from "./DrawPad";
 
@@ -278,21 +279,31 @@ function Shell({ code, nick, net, children }: { code: string; nick?: string; net
 }
 
 function JoinForm({ code, disabled, onJoined }: { code: string; disabled: boolean; onJoined: (s: Session) => void }) {
-  const [nick, setNick] = useState("");
+  // Nickname is handed out randomly so people don't type their real names.
+  // (PlayerScreen is client-only — ssr:false — so a random initial value can't cause a hydration mismatch.)
+  const [nick, setNick] = useState(randomNick);
   const [err, setErr] = useState("");
-  const [suggest, setSuggest] = useState("");
   const [busy, setBusy] = useState(false);
-  const submit = async (n: string) => {
+  const submit = async () => {
     setBusy(true);
     setErr("");
-    setSuggest("");
-    try {
-      const r = await api<{ pid: string; token: string; nick: string }>(`/api/rooms/${code}/join`, { method: "POST", json: { nick: n } });
-      onJoined({ pid: r.pid, token: r.token, nick: r.nick });
-    } catch (e) {
-      setErr((e as Error).message);
-      if (e instanceof ApiError && typeof e.data.suggest === "string") setSuggest(e.data.suggest);
-      setBusy(false);
+    let n = nick;
+    for (let tries = 0; ; tries++) {
+      try {
+        const r = await api<{ pid: string; token: string; nick: string }>(`/api/rooms/${code}/join`, { method: "POST", json: { nick: n } });
+        onJoined({ pid: r.pid, token: r.token, nick: r.nick });
+        return;
+      } catch (e) {
+        // someone in the room already has this exact nickname: quietly roll another one
+        if (e instanceof ApiError && e.data.dup && tries < 5) {
+          n = randomNick();
+          setNick(n);
+          continue;
+        }
+        setErr((e as Error).message);
+        setBusy(false);
+        return;
+      }
     }
   };
   return (
@@ -300,34 +311,25 @@ function JoinForm({ code, disabled, onJoined }: { code: string; disabled: boolea
       className="p-card join-card-p"
       onSubmit={(e) => {
         e.preventDefault();
-        if (nick.trim()) void submit(nick);
+        if (nick) void submit();
       }}
     >
       <span className="kicker">방 {code}</span>
       <h1>
-        뭐라고
+        오늘의 내 별명은
         <br />
-        불러 줄까요?
+        이거예요!
       </h1>
-      <p>다들 알아볼 수 있는 이름이나 별명으로 적어 주세요.</p>
-      <input
-        className="nick-input"
-        value={nick}
-        onChange={(e) => setNick(e.target.value)}
-        maxLength={12}
-        placeholder="예: 김민지, 민지쌤"
-        aria-label="닉네임"
-        autoFocus
-        disabled={disabled}
-      />
+      <p>실명 대신 랜덤 별명으로 놀아요. 마음에 안 들면 다시 뽑아도 돼요.</p>
+      <div className="nick-card" aria-live="polite">
+        {nick}
+      </div>
+      <button type="button" className="btn ghost" onClick={() => setNick(randomNick())} disabled={busy || disabled}>
+        🎲 다른 별명 뽑기
+      </button>
       {err && <p className="err">{err}</p>}
-      {suggest && (
-        <button type="button" className="btn ghost" onClick={() => void submit(suggest)}>
-          “{suggest}”(으)로 들어가기
-        </button>
-      )}
-      <button className="btn primary big" disabled={busy || !nick.trim() || disabled}>
-        {disabled ? "이미 끝난 게임이에요" : busy ? "들어가는 중…" : "들어가기"}
+      <button className="btn primary big" disabled={busy || !nick || disabled}>
+        {disabled ? "이미 끝난 게임이에요" : busy ? "들어가는 중…" : "이 별명으로 들어가기"}
       </button>
     </form>
   );

@@ -8,6 +8,7 @@ import { deflateSync } from "node:zlib";
 const BASE = process.env.BASE ?? "http://localhost:3100";
 const N = Number(process.env.PLAYERS ?? 35);
 const POLL_MS = 1500;
+const ADMIN_KEY = process.env.ADMIN_KEY ?? ""; // KN_ADMIN_KEY of the server under test (needed to create rooms)
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
@@ -63,7 +64,9 @@ async function main() {
   const statsOn = (await call("/api/debug/stats", { method: "DELETE" })).status === 200;
 
   console.log("\n[방 만들기]");
-  const created = await call("/api/rooms", { json: { settings: { setId: "work", rounds: 8, drawSeconds: 30, voteSeconds: 10 } } });
+  const noKey = await call("/api/rooms", { json: { settings: {} }, headers: { "x-admin-key": "wrong-key" } });
+  ok(!ADMIN_KEY || noKey.status === 401, "열쇠가 틀리면 방을 못 만듦(401)");
+  const created = await call("/api/rooms", { headers: { "x-admin-key": ADMIN_KEY }, json: { settings: { setId: "work", rounds: 8, drawSeconds: 30, voteSeconds: 10 } } });
   ok(created.status === 200 && /^[A-Z2-9]{5}$/.test(created.data.code), `방 코드 ${created.data.code}`);
   const code = created.data.code as string;
   const hostH = { "x-host-token": created.data.hostToken as string };
