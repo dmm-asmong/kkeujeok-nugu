@@ -13,7 +13,10 @@
 
 1. vercel.com/new 에서 이 저장소를 가져오기 (설정은 기본값 그대로)
 2. 프로젝트 → **Storage** → **Upstash for Redis** (Free) → 이 프로젝트에 연결
-3. **Deployments** → 최신 배포 **Redeploy** (환경변수가 들어가도록)
+3. 프로젝트 → **Settings → Environment Variables**에 `KN_ADMIN_KEY` 추가 (아무도 모르는 긴 문자열, 예: `openssl rand -base64 24`)
+4. **Deployments** → 최신 배포 **Redeploy** (환경변수가 들어가도록)
+
+**방 만들기는 `KN_ADMIN_KEY`를 아는 진행자만 할 수 있어요.** `/host`에서 열쇠를 한 번 넣으면 그 브라우저가 기억해요. 홈 화면에는 방 만들기 링크가 없고, 서버(`POST /api/rooms`)도 열쇠가 없으면 거절해요. 운영 환경에서 `KN_ADMIN_KEY`가 비어 있으면 아무도 방을 만들 수 없어요(로컬 개발에서는 비워 두면 열쇠 없이 만들어져요).
 
 저장소 설정은 이름이 어떻게 붙든 자동으로 찾아요: `KV_REST_API_URL/TOKEN`, `UPSTASH_REDIS_REST_URL/TOKEN`, 앞에 접두사가 붙은 이름(`STORAGE_KV_REST_API_URL` 등), 또는 TCP 주소(`REDIS_URL`, `KV_URL`, `*_REDIS_URL`).
 `/api/health`에서 지금 어떤 저장소를 쓰는지(변수 **이름**만) 확인할 수 있어요.
@@ -33,7 +36,7 @@ npm install
 npm run dev            # http://localhost:3000 (메모리 저장소)
 npm test               # 순수 로직 테스트
 npm run build && PORT=3100 npm start
-BASE=http://localhost:3100 npm run sim   # 35명 가상 참가자 전체 게임 + Redis 명령 수 추정
+BASE=http://localhost:3100 ADMIN_KEY=<서버의 KN_ADMIN_KEY> npm run sim   # 35명 가상 참가자 전체 게임 + Redis 명령 수 추정
 ```
 
 실시간은 웹소켓 없이 1.5초 폴링이에요. 버전 번호만 먼저 읽고 바뀌었을 때만 상태를 가져오며, 서버 인스턴스마다 1초 마이크로캐시를 둬서 여러 폰의 폴링이 Redis 읽기 한 번을 나눠 써요.

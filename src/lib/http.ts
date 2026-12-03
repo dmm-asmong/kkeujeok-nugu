@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GameError } from "./game";
-import { CODE_RE, rateLimit } from "./util";
+import { timingSafeEqual } from "node:crypto";
+import { CODE_RE, rateLimit, sha256 } from "./util";
 
 export function ip(req: Request) {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
@@ -44,3 +45,20 @@ export const playerAuth = (req: Request) => ({
   pid: req.headers.get("x-player-id") ?? "",
   token: req.headers.get("x-player-token") ?? "",
 });
+
+/**
+ * Only the owner may create rooms: the request must carry the secret from the KN_ADMIN_KEY env var.
+ * Not configured → refuse in production (fail closed); allowed only in local dev so `npm run dev` just works.
+ */
+export function requireAdmin(req: Request) {
+  const want = process.env.KN_ADMIN_KEY;
+  if (!want) {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL)
+      throw new GameError(503, "방 만들기 열쇠(KN_ADMIN_KEY)가 아직 설정되지 않았어요. 배포 환경변수에 추가한 뒤 다시 배포해 주세요.");
+    return;
+  }
+  const got = req.headers.get("x-admin-key") ?? "";
+  const a = Buffer.from(sha256(got), "hex");
+  const b = Buffer.from(sha256(want), "hex");
+  if (!timingSafeEqual(a, b)) throw new GameError(401, "방을 만들 수 있는 열쇠가 맞지 않아요");
+}

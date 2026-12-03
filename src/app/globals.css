@@ -192,7 +192,7 @@ select:focus-visible {
 }
 .home-doors {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 560px);
   gap: 22px;
   margin: 40px 0 34px;
 }
@@ -605,6 +605,55 @@ select:focus-visible {
 .draw-qs li::marker {
   font-family: var(--f-d);
   color: var(--tomato);
+}
+.welcome {
+  position: fixed;
+  left: 72vw;
+  top: 50vh;
+  z-index: 30;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 50vw;
+  padding: 0.35em 1em;
+  background: var(--mustard);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--f-d);
+  font-size: 2.6em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: welcome-pop 4.5s ease-out both;
+}
+.welcome b {
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes welcome-pop {
+  0% {
+    opacity: 0;
+    translate: -50% 40px;
+    scale: 0.8;
+  }
+  8% {
+    opacity: 1;
+    translate: -50% 0;
+    scale: 1.06;
+  }
+  14%,
+  88% {
+    opacity: 1;
+    translate: -50% 0;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% -12px;
+  }
 }
 @keyframes chip-in {
   from {
